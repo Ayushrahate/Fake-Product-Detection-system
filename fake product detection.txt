@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Anti-Counterfeiting System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Base Dark Mode Styles */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #0f172a; /* Slate-900 */
+            color: #f8fafc; /* White/Light text */
+            transition: background-color 0.5s ease;
+        }
+        .container {
+            max-width: 950px;
+            margin: 2rem auto;
+            background-color: #1e293b; /* Slate-800 */
+            border-radius: 1.5rem; /* More rounded */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); /* Deep shadow for dark mode */
+            padding: 3rem;
+            border: 1px solid #334155;
+        }
+        
+        /* Button Styles */
+        .btn {
+            padding: 0.8rem 2rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-primary {
+            background-color: #3b82f6; /* Blue-500 */
+            color: #ffffff;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background-color: #2563eb; /* Blue-600 */
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(59, 130, 246, 0.5);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        /* Loading and Result Containers */
+        #loading-indicator {
+            display: none;
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            background-color: #1f293b;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+            animation: fadeIn 0.5s ease;
+        }
+        .spinner {
+            border: 4px solid rgba(59, 130, 246, 0.3);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        #result-container {
+            display: none;
+            margin-top: 3rem;
+            padding: 2rem;
+            border-radius: 1rem;
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            animation: fadeIn 0.8s ease;
+        }
+        
+        /* Image Preview and Bounding Boxes */
+        #image-preview-container {
+            position: relative;
+            margin-top: 1.5rem;
+            border: 3px dashed #475569; /* Slate-600 */
+            border-radius: 1rem;
+            min-height: 280px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background-color: #0f172a;
+        }
+        #image-preview {
+            max-width: 100%;
+            max-height: 480px;
+            object-fit: contain;
+            display: none;
+        }
+        
+        /* Bounding Box Animation */
+        .bounding-box {
+            position: absolute;
+            border: 3px solid;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+            pointer-events: none;
+            /* Initial state for animation */
+            opacity: 0;
+            transform: scale(0.9);
+            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+        }
+        .bounding-box.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .bounding-box-label {
+            position: absolute;
+            background-color: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 0.35rem 0.65rem;
+            border-radius: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            transform: translateY(-110%);
+        }
+        
+        /* Color Classes */
+        .real { border-color: #10b981; } /* Emerald */
+        .fake { border-color: #ef4444; } /* Red */
+        .neutral { border-color: #3b82f6; } /* Blue */
+        
+        .text-real { color: #10b981; }
+        .text-fake { color: #ef4444; }
+        .text-neutral { color: #3b82f6; }
+
+        .bg-real-light { background-color: rgba(16, 185, 129, 0.1); }
+        .bg-fake-light { background-color: rgba(239, 68, 68, 0.1); }
+        .bg-neutral-light { background-color: rgba(59, 130, 246, 0.1); }
+        
+        /* Table Styles */
+        .table-header {
+            background-color: #334155;
+            color: #cbd5e1;
+            border-bottom: 2px solid #475569;
+        }
+        .table-row-odd {
+            background-color: #1e293b;
+        }
+        .table-row-even {
+            background-color: #17253b;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+<div class="container">
+    <h1 class="text-4xl font-extrabold text-center mb-4 text-blue-400 tracking-wider">FAKE PRODUCT DETECTOR ✨</h1>
+    <p class="text-center text-gray-400 mb-10">AI-Powered Anti-Counterfeiting Analysis. Upload a clear image for a fast, feature-level authenticity check.</p>
+
+    <div class="flex flex-col items-center space-y-4">
+        <input type="file" id="imageInput" accept="image/jpeg, image/png" class="hidden">
+        <button id="selectImageBtn" class="btn btn-primary w-full sm:w-80">
+            <i class="fas fa-upload mr-2"></i> Select Product Image
+        </button>
+        
+        <div id="image-preview-container">
+            <img id="image-preview" src="#" alt="Product image preview area">
+            <span id="placeholderText" class="text-gray-500 font-medium">Drop or select an image (Max 4MB)</span>
+        </div>
+        
+        <button id="detectBtn" class="btn btn-primary w-full sm:w-80" disabled>
+            <i class="fas fa-search mr-2"></i> Run Deep Analysis
+        </button>
+    </div>
+
+    <div id="loading-indicator" class="flex flex-col items-center justify-center space-y-3">
+        <div class="spinner"></div>
+        <p class="text-blue-400 font-bold text-lg">Analyzing Image Data...</p>
+        <p class="text-gray-400 text-sm">Inspecting features for digital artifacts and quality discrepancies. Hold tight!</p>
+    </div>
+
+    <div id="result-container">
+        <h2 class="text-3xl font-semibold mb-6 text-blue-300">Detection Report</h2>
+        <div id="result-content" class="text-lg"></div>
+        <div id="feature-table" class="mt-8"></div>
+    </div>
+</div>
+
+<script>
+    // Constants for API and model
+    const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=";
+    // CRITICAL: Replace with your actual, valid API Key. 
+    const API_KEY = ""; 
+    const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024; 
+
+    // DOM elements
+    const selectImageBtn = document.getElementById('selectImageBtn');
+    const imageInput = document.getElementById('imageInput');
+    const detectBtn = document.getElementById('detectBtn');
+    const imagePreviewContainer = document.getElementById('image-preview-container');
+    const imagePreview = document.getElementById('image-preview');
+    const placeholderText = document.getElementById('placeholderText');
+    const loadingIndicator = document.getElementById('loading-indicator');
+    const resultContainer = document.getElementById('result-container');
+    const resultContent = document.getElementById('result-content');
+    const featureTable = document.getElementById('feature-table');
+
+    let uploadedImageBase64 = null;
+    let uploadedMimeType = null;
+
+    // Helper function to display temporary messages
+    function showTemporaryMessage(message, color = 'text-red-400') {
+        resultContent.innerHTML = `<p class="font-medium ${color}">${message}</p>`;
+        resultContainer.style.display = 'block';
+        setTimeout(() => {
+            if (resultContainer.style.display === 'block' && resultContent.children.length === 1) {
+                resultContainer.style.display = 'none';
+            }
+        }, 5000);
+    }
+
+    // --- Event Listeners ---
+    selectImageBtn.addEventListener('click', () => {
+        imageInput.click();
+    });
+
+    imageInput.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // Reset display
+        resultContainer.style.display = 'none';
+        document.querySelectorAll('.bounding-box').forEach(box => box.remove());
+
+        // File size check
+        if (file.size > MAX_FILE_SIZE_BYTES) {
+            showTemporaryMessage(`File is too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Max is 4MB.`, 'text-yellow-400');
+            imageInput.value = '';
+            detectBtn.disabled = true;
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            imagePreview.src = e.target.result;
+            imagePreview.style.display = 'block';
+            placeholderText.style.display = 'none';
+            
+            const [mimePart, dataPart] = e.target.result.split(',');
+            uploadedMimeType = mimePart.split(':')[1].split(';')[0];
+            uploadedImageBase64 = dataPart;
+            
+            detectBtn.disabled = false;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    detectBtn.addEventListener('click', async () => {
+        if (!uploadedImageBase64) {
+            showTemporaryMessage('Please select an image first.');
+            return;
+        }
+
+        // Show loading state and disable button
+        loadingIndicator.style.display = 'flex';
+        detectBtn.disabled = true;
+        resultContainer.style.display = 'none';
+        resultContent.innerHTML = '';
+        featureTable.innerHTML = '';
+        document.querySelectorAll('.bounding-box').forEach(box => box.remove());
+
+        try {
+            await simulateDetection(uploadedImageBase64, uploadedMimeType);
+        } catch (error) {
+            console.error('Error during detection:', error);
+            showTemporaryMessage(`Analysis Failed: ${error.message}. Check your API Key and console for details.`, 'text-red-400');
+        } finally {
+            // Hide loading state
+            loadingIndicator.style.display = 'none';
+            detectBtn.disabled = false;
+        }
+    });
+
+    // --- Core Logic ---
+    async function simulateDetection(base64Image, mimeType) {
+        if (API_KEY === "YOUR_VALID_API_KEY_HERE" || API_KEY.length < 10) {
+             throw new Error("Invalid API Key. Please replace 'YOUR_VALID_API_KEY_HERE' in the script.");
+        }
+
+        const prompt = `You are an expert product authenticity and quality control analyst. Analyze the provided product image meticulously for signs of counterfeiting.
+        1. Identify key features: Brand Logo, Serial Number/Code, Packaging/Label Text, and Material/Texture details.
+        2. For each identified feature, provide a specific verdict ("authentic", "likely fake", or "unclear").
+        3. For each verdict, provide a detailed 'reasoning' based on visual inspection (e.g., "Logo is slightly blurred and colors are off-tone," or "Serial number etching is precise and deep," or "Packaging material looks cheap and wrinkled").
+        4. Provide the complete result in a single JSON object.
+
+        JSON Structure Requirements:
+        - "status": Overall conclusion: "AUTHENTIC", "LIKELY FAKE", or "UNCERTAIN".
+        - "message": A final, brief summary of the authenticity findings.
+        - "detections": An array of objects, each representing a detected feature.
+            - "label": (e.g., "Brand Logo", "Holographic Sticker", "Product Text")
+            - "verdict": ("authentic", "likely fake", or "unclear")
+            - "reasoning": A 1-2 sentence detailed reason for the verdict.
+            - "bbox": (x, y, width, height percentages relative to the image on a 0-100 scale).
+
+        Example JSON response (Do NOT add any text, markdown code blocks, or explanations before or after the JSON):
+        {
+          "status": "LIKELY FAKE",
+          "message": "The product exhibits multiple red flags, particularly the low-quality logo printing and the misspelled text on the label, strongly suggesting it is a counterfeit.",
+          "detections": [
+            { "label": "Brand Logo", "verdict": "likely fake", "reasoning": "Logo edges are fuzzy and the color is visibly darker than the authentic sample, indicating low-resolution printing.", "bbox": { "x": 15, "y": 25, "width": 20, "height": 10 } },
+            { "label": "Serial Number", "verdict": "unclear", "reasoning": "The serial number is partially obscured by glare, preventing a clear assessment of the font precision and etching quality.", "bbox": { "x": 60, "y": 75, "width": 30, "height": 5 } },
+            { "label": "Product Text (Misspelling)", "verdict": "likely fake", "reasoning": "A key product name is misspelled ('Athentic' instead of 'Authentic'), which is a classic sign of a rushed counterfeit production.", "bbox": { "x": 30, "y": 50, "width": 40, "height": 8 } }
+          ]
+        }
+        Generate realistic bounding box values for the detected features based on where they would likely be on a product image.
+        `;
+
+        const payload = {
+            contents: [{
+                parts: [{ text: prompt }, {
+                    inlineData: {
+                        mimeType: mimeType || "image/jpeg",
+                        data: base64Image
+                    }
+                }]
+            }],
+            generationConfig: {
+                responseMimeType: "application/json"
+            }
+        };
+
+        const maxRetries = 3;
+        let attempts = 0;
+        
+        while (attempts < maxRetries) {
+            try {
+                const response = await fetch(API_URL + API_KEY, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorBody = await response.json();
+                    throw new Error(`API call failed: ${errorBody.error.message || response.statusText}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                    const jsonString = result.candidates[0].content.parts[0].text;
+                    const jsonResponse = JSON.parse(jsonString);
+                    displayResult(jsonResponse);
+                    return;
+                } else {
+                    throw new Error("Invalid or empty response structure from API.");
+                }
+            } catch (error) {
+                console.error(`Attempt ${attempts + 1} failed:`, error);
+                attempts++;
+                if (attempts < maxRetries) {
+                    const delay = Math.pow(2, attempts) * 1000;
+                    await new Promise(res => setTimeout(res, delay));
+                } else {
+                    throw error;
+                }
+            }
+        }
+    }
+
+    function displayResult(data) {
+        resultContainer.style.display = 'block';
+        resultContent.innerHTML = '';
+        featureTable.innerHTML = '';
+        
+        // 1. Overall Status Display
+        let statusClass = '';
+        let statusText = data.status.toUpperCase();
+        let statusIcon = '';
+        
+        switch(statusText) {
+            case 'AUTHENTIC':
+                statusClass = 'text-real bg-real-light border-real';
+                statusIcon = '✅ AUTHENTIC';
+                break;
+            case 'LIKELY FAKE':
+                statusClass = 'text-fake bg-fake-light border-fake';
+                statusIcon = '🚨 LIKELY FAKE';
+                break;
+            default:
+                statusClass = 'text-neutral bg-neutral-light border-neutral';
+                statusIcon = '❓ UNCERTAIN';
+                statusText = 'UNCERTAIN';
+        }
+
+        let summaryHtml = `
+            <div class="p-4 border-l-4 rounded-lg border-2 ${statusClass} mb-8">
+                <p class="text-3xl font-extrabold ${statusClass.split(' ')[0]}">${statusIcon}</p>
+                <p class="mt-2 text-gray-300 font-medium">${data.message}</p>
+            </div>
+        `;
+        resultContent.innerHTML = summaryHtml;
+        
+        // 2. Detailed Feature Table
+        let tableHtml = `
+            <h3 class="mt-6 text-xl font-semibold mb-3 text-gray-300 border-b border-gray-600 pb-2">Feature-by-Feature Analysis</h3>
+            <div class="overflow-x-auto shadow-xl rounded-lg">
+                <table class="min-w-full divide-y divide-gray-600">
+                    <thead class="table-header">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-sm font-medium uppercase tracking-wider">Feature</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium uppercase tracking-wider">Verdict</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium uppercase tracking-wider">Reasoning</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-700">
+        `;
+        
+        // 3. Draw Bounding Boxes (with animation) and populate table
+        const imgWidth = imagePreview.offsetWidth;
+        const imgHeight = imagePreview.offsetHeight;
+
+        data.detections.forEach((detection, index) => {
+            let boxClass = '';
+            let verdictColorClass = '';
+            
+            switch(detection.verdict.toLowerCase()) {
+                case 'authentic':
+                    boxClass = 'real';
+                    verdictColorClass = 'text-real font-bold';
+                    break;
+                case 'likely fake':
+                    boxClass = 'fake';
+                    verdictColorClass = 'text-fake font-bold';
+                    break;
+                default:
+                    boxClass = 'neutral';
+                    verdictColorClass = 'text-neutral font-bold';
+            }
+
+            // Draw Box
+            const box = document.createElement('div');
+            const { x, y, width, height } = detection.bbox;
+            
+            const pixelX = (x / 100) * imgWidth;
+            const pixelY = (y / 100) * imgHeight;
+            const pixelWidth = (width / 100) * imgWidth;
+            const pixelHeight = (height / 100) * imgHeight;
+
+            box.className = `bounding-box ${boxClass}`;
+            box.style.left = `${pixelX}px`;
+            box.style.top = `${pixelY}px`;
+            box.style.width = `${pixelWidth}px`;
+            box.style.height = `${pixelHeight}px`;
+
+            const label = document.createElement('div');
+            label.className = 'bounding-box-label';
+            label.textContent = `${detection.label} (${detection.verdict.toUpperCase()})`;
+            
+            box.appendChild(label);
+            imagePreviewContainer.appendChild(box);
+            
+            // Animation trigger: Staggered reveal for each box
+            setTimeout(() => {
+                box.classList.add('show');
+            }, index * 200 + 100);
+
+            // Add to Table
+            const rowClass = index % 2 === 0 ? 'table-row-even' : 'table-row-odd';
+            tableHtml += `
+                <tr class="${rowClass} hover:bg-gray-700 transition duration-300">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-200">${detection.label}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm ${verdictColorClass}">${detection.verdict.toUpperCase()}</td>
+                    <td class="px-6 py-4 text-sm text-gray-400">${detection.reasoning}</td>
+                </tr>
+            `;
+        });
+        
+        tableHtml += `
+                    </tbody>
+                </table>
+            </div>
+        `;
+        
+        featureTable.innerHTML = tableHtml;
+    }
+</script>
+
+</body>
+</html>
